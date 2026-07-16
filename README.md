@@ -1,5 +1,12 @@
 # jlens — Jacobian lens
 
+> **Unofficial fork.** This is a derivative of
+> [anthropics/jacobian-lens](https://github.com/anthropics/jacobian-lens) that
+> adds a local interactive explorer for Apple-silicon Macs (MPS), plus a
+> coordinate-swap intervention module. See
+> [QWEN_VISUALIZER_README.md](QWEN_VISUALIZER_README.md) for the explorer.
+> Not affiliated with Anthropic.
+
 > **Reference implementation.** Not maintained and not accepting contributions.
 
 Companion code for [**Verbalizable Representations Form a Global Workspace in

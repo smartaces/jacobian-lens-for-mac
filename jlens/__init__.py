@@ -7,6 +7,7 @@ from jlens._logging import configure_logging
 from jlens.fitting import fit, jacobian_for_prompt
 from jlens.hf import HFLensModel, Layout, from_hf
 from jlens.hooks import ActivationRecorder
+from jlens.interventions import LensCoordinateSwapper, swap_coordinates
 from jlens.lens import JacobianLens
 from jlens.protocol import LensModel
 
@@ -15,9 +16,11 @@ __all__ = [
     "HFLensModel",
     "JacobianLens",
     "Layout",
+    "LensCoordinateSwapper",
     "LensModel",
     "configure_logging",
     "fit",
     "from_hf",
     "jacobian_for_prompt",
+    "swap_coordinates",
 ]

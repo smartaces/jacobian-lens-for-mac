@@ -1,0 +1,2779 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qwen J-space Explorer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1f2a3a;
+      --muted: #66758a;
+      --line: #d7e0e9;
+      --line-strong: #bdcad7;
+      --paper: #ffffff;
+      --wash: #f4f7fa;
+      --blue: #087db6;
+      --blue-soft: #e0f3fc;
+      --green: #15855d;
+      --green-soft: #e1f4eb;
+      --yellow: #9b6900;
+      --yellow-soft: #fff2c5;
+      --red: #b34b53;
+      --red-soft: #fae7e9;
+      --violet: #5c58c8;
+      --code: #f1f4f7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--wash);
+      color: var(--ink);
+      font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    .topbar {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 12px 24px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+
+    .brand span,
+    .runtime-meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .runtime-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .demo-nav {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .demo-tabs {
+      width: min(1180px, 100%);
+      min-width: max-content;
+      margin: 0 auto;
+      display: flex;
+      padding: 0 20px;
+    }
+
+    .demo-tab {
+      min-height: 54px;
+      padding: 0 20px;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .demo-tab:hover {
+      color: var(--ink);
+      background: #f8fafc;
+    }
+
+    .demo-tab[aria-selected="true"] {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+    }
+
+    .intro-band {
+      background: #edf4f8;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .intro-inner {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 22px 24px 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .intro-copy h2 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .intro-copy .intro-lede {
+      max-width: 720px;
+      margin: 8px 0 0;
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 650;
+      line-height: 1.35;
+    }
+
+    .setup-card {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+    }
+
+    .setup-card summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .02em;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+
+    .setup-card summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .setup-card summary::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 6px;
+      height: 6px;
+      margin-top: -2px;
+      border-right: 2px solid var(--line-strong);
+      border-bottom: 2px solid var(--line-strong);
+      transform: rotate(-45deg);
+      transition: transform .15s ease;
+    }
+
+    .setup-card[open] summary::before {
+      margin-top: -4px;
+      transform: rotate(45deg);
+    }
+
+    .setup-card summary:hover {
+      color: var(--ink);
+    }
+
+    .setup-hint {
+      color: var(--muted);
+      font-weight: 650;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .setup-hint::after {
+      content: "(click to expand)";
+    }
+
+    .setup-card[open] .setup-hint::after {
+      content: "(click to close)";
+    }
+
+    .setup-rows {
+      display: grid;
+      gap: 7px;
+      padding: 1px 14px 13px;
+    }
+
+    .setup-rows p {
+      position: relative;
+      margin: 0;
+      padding-left: 17px;
+      color: #45556a;
+    }
+
+    .setup-rows p::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: .55em;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--line-strong);
+    }
+
+    .setup-rows p.setup-quote {
+      padding: 7px 12px;
+      border-left: 3px solid var(--blue);
+      border-radius: 0 7px 7px 0;
+      background: var(--blue-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .setup-rows p.setup-code {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 13px;
+    }
+
+    .setup-rows p.setup-quote::before {
+      display: none;
+    }
+
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .insight-card {
+      padding: 11px 14px 12px;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--blue);
+      border-radius: 10px;
+      background: var(--paper);
+    }
+
+    .insight-card.insight-look {
+      border-top-color: var(--yellow);
+    }
+
+    .insight-label {
+      margin: 0 0 6px;
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .02em;
+    }
+
+    .insight-look .insight-label {
+      color: var(--yellow);
+    }
+
+    .insight-body p {
+      margin: 0 0 6px;
+      color: #45556a;
+    }
+
+    .insight-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .run-band {
+      background: var(--green-soft);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .run-inner {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 28px;
+      padding: 15px 24px 16px;
+    }
+
+    .run-copy {
+      max-width: 640px;
+      display: grid;
+      gap: 3px;
+    }
+
+    .run-title {
+      margin: 0;
+      color: var(--green);
+      font-size: 17px;
+      font-weight: 750;
+      line-height: 1.2;
+    }
+
+    .run-caption {
+      margin: 0;
+      color: #45556a;
+      font-size: 14px;
+    }
+
+    .run-actions {
+      display: grid;
+      justify-items: end;
+      gap: 5px;
+    }
+
+    .run-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .run-controls .mode-tab {
+      min-height: 38px;
+    }
+
+    .run-controls .primary-button {
+      border-color: var(--green);
+      background: var(--green);
+    }
+
+    .download-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(31, 42, 58, .45);
+    }
+
+    .download-gate-card {
+      max-width: 460px;
+      padding: 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper);
+      box-shadow: 0 18px 50px rgba(31, 42, 58, .25);
+    }
+
+    .download-gate-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    .download-gate-card p {
+      margin: 0 0 8px;
+      color: #45556a;
+    }
+
+    .download-gate-note {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .download-gate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .download-gate-actions .primary-button {
+      border-color: var(--green);
+      background: var(--green);
+    }
+
+    .mode-tabs {
+      display: inline-grid;
+      grid-auto-flow: column;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    .mode-tab {
+      min-height: 34px;
+      padding: 0 13px;
+      border: 0;
+      border-right: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 750;
+    }
+
+    .mode-tab:last-child {
+      border-right: 0;
+    }
+
+    .mode-tab[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .primary-button {
+      min-height: 38px;
+      padding: 0 16px;
+      border: 1px solid var(--blue);
+      border-radius: 7px;
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 750;
+    }
+
+    .primary-button:disabled {
+      opacity: .55;
+      cursor: progress;
+    }
+
+    .secondary-button {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--paper);
+      color: #415168;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .secondary-button:hover {
+      border-color: #91a6b8;
+      background: #f8fafc;
+    }
+
+    .run-status {
+      color: var(--muted);
+      font-size: 11px;
+      text-align: right;
+    }
+
+    .custom-band {
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .custom-inner {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 22px 24px 24px;
+    }
+
+    .custom-form-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    .custom-form-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .protocol-note {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .custom-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px 18px;
+    }
+
+    .form-field {
+      min-width: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .form-field.wide {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      color: #45556a;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .form-field input,
+    .form-field textarea {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .form-field input {
+      min-height: 40px;
+      padding: 0 11px;
+    }
+
+    .form-field textarea {
+      min-height: 82px;
+      padding: 10px 11px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    .form-field textarea.code-input {
+      min-height: 142px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    .form-field input:focus,
+    .form-field textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(8, 125, 182, .12);
+    }
+
+    .custom-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .custom-run-status {
+      min-width: 0;
+      margin-left: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .field-help {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .intervention-band {
+      background: #f7fbf8;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .intervention-inner {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .intervention-heading {
+      max-width: 850px;
+    }
+
+    .intervention-heading h3 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+    }
+
+    .intervention-heading > p:not(.eyebrow) {
+      margin: 8px 0 0;
+      color: #405168;
+      font-size: 14px;
+    }
+
+    .intervention-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(280px, .8fr);
+      gap: 18px;
+      margin-top: 18px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .intervention-question,
+    .intervention-settings {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .intervention-form label {
+      color: #405168;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .intervention-form textarea,
+    .intervention-form input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .intervention-form textarea {
+      min-height: 104px;
+      padding: 12px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .intervention-form input {
+      height: 42px;
+      padding: 0 11px;
+    }
+
+    .intervention-word-fields {
+      display: grid;
+      grid-template-columns: 1fr 24px 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .intervention-word-field {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .word-swap-arrow {
+      display: grid;
+      place-items: center;
+      min-height: 42px;
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .intervention-help,
+    .intervention-status,
+    .result-prompt {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .intervention-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .intervention-status {
+      flex: 1 1 100%;
+      min-height: 16px;
+    }
+
+    .result-prompt {
+      margin: 16px 0 0;
+    }
+
+    .result-prompt strong {
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 600;
+    }
+
+    .swap-flow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      margin-top: 18px;
+    }
+
+    .swap-run {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+
+    .swap-run.changed {
+      border-color: #72b997;
+      background: var(--green-soft);
+    }
+
+    .swap-run-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .swap-concept {
+      min-width: 0;
+      color: #405168;
+    }
+
+    .swap-concept strong {
+      display: block;
+      overflow-wrap: anywhere;
+      color: var(--ink);
+      font-size: 17px;
+    }
+
+    .swap-answer {
+      min-width: 62px;
+      padding-left: 14px;
+      border-left: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .swap-answer span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .swap-answer strong {
+      display: block;
+      font-size: 25px;
+      line-height: 1.15;
+    }
+
+    .swap-arrow {
+      display: grid;
+      place-items: center;
+      color: var(--green);
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .intervention-meaning {
+      margin: 16px 0 0;
+      padding: 12px 14px;
+      border-left: 3px solid var(--green);
+      background: #edf8f2;
+      color: #35495f;
+    }
+
+    .intervention-meaning strong {
+      color: var(--ink);
+    }
+
+    .intervention-detail {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .guide-view {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .guide-inner {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      padding: 30px 24px 40px;
+    }
+
+    .guide-intro {
+      max-width: 760px;
+      padding-bottom: 25px;
+    }
+
+    .guide-intro h2 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    .guide-intro p {
+      margin: 9px 0 0;
+      color: #45556a;
+      font-size: 15px;
+    }
+
+    .guide-section {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
+      gap: 28px;
+      padding: 24px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .guide-section h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .guide-copy {
+      min-width: 0;
+      color: #405168;
+    }
+
+    .guide-copy > p:first-child {
+      margin-top: 0;
+    }
+
+    .guide-copy > p:last-child {
+      margin-bottom: 0;
+    }
+
+    .guide-terms {
+      display: grid;
+    }
+
+    .guide-term {
+      display: grid;
+      grid-template-columns: 170px minmax(0, 1fr);
+      gap: 18px;
+      padding: 12px 0;
+      border-top: 1px solid #e8edf2;
+    }
+
+    .guide-term:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .guide-term strong {
+      color: var(--ink);
+    }
+
+    .guide-example {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--blue);
+      background: #f3f8fb;
+      color: #35495f;
+    }
+
+    .workspace {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .workspace-inner {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(320px, .82fr) minmax(460px, 1.18fr);
+    }
+
+    .transcript-pane,
+    .readout-pane {
+      min-width: 0;
+      padding: 22px 24px 26px;
+    }
+
+    .transcript-pane {
+      border-right: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .section-head {
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .section-subtitle {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .variant-tabs {
+      display: inline-grid;
+      grid-auto-flow: column;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+
+    .variant-tab {
+      min-height: 32px;
+      padding: 0 13px;
+      border: 0;
+      border-right: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .variant-tab:last-child {
+      border-right: 0;
+    }
+
+    .variant-tab[aria-selected="true"] {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .turn-label {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .prompt-text,
+    .response-text {
+      margin: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .prompt-text {
+      padding: 14px 0 18px;
+      border-bottom: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    .response-block {
+      padding-top: 18px;
+    }
+
+    .response-text {
+      min-height: 54px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--green);
+      background: var(--green-soft);
+      font-size: 17px;
+      font-weight: 650;
+    }
+
+    .response-text.concealed {
+      border-left-color: var(--blue);
+      background: var(--blue-soft);
+      color: #3d5870;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .reveal-button {
+      margin-top: 10px;
+    }
+
+    mark {
+      padding: 1px 2px;
+      background: var(--yellow-soft);
+      color: inherit;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .selection-note {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .selection-key {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 14px;
+      border: 1px solid #e2c15d;
+      background: var(--yellow-soft);
+    }
+
+    .readout-head-copy h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .readout-head-copy p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .mode-badge {
+      flex: 0 0 auto;
+      padding: 5px 8px;
+      border: 1px solid #aad3e6;
+      border-radius: 6px;
+      background: var(--blue-soft);
+      color: #176c94;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .concept-columns {
+      display: grid;
+      grid-template-columns: minmax(105px, 1fr) 110px minmax(190px, 1.5fr);
+      gap: 10px;
+      padding: 0 10px 6px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .layer-heading {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .concept-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .concept-row {
+      width: 100%;
+      min-height: 54px;
+      display: grid;
+      grid-template-columns: minmax(105px, 1fr) 110px minmax(190px, 1.5fr);
+      gap: 10px;
+      align-items: center;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .concept-row:hover {
+      border-color: #9fc8da;
+      background: #f8fcfe;
+    }
+
+    .concept-row.active {
+      border-color: var(--blue);
+      box-shadow: inset 3px 0 0 var(--blue);
+    }
+
+    .concept-name {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .concept-name-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      flex: 0 0 11px;
+      border-radius: 3px;
+      background: #8a98a9;
+    }
+
+    .answer-badge {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--green-soft);
+      color: var(--green);
+      font: 700 9px/1.4 system-ui, sans-serif;
+      text-transform: uppercase;
+    }
+
+    .concept-metric {
+      display: grid;
+      line-height: 1.2;
+    }
+
+    .concept-metric strong {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .concept-metric span {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .timeline {
+      height: 22px;
+      display: flex;
+      gap: 1px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #f5f7f9;
+    }
+
+    .timeline-segment {
+      min-width: 2px;
+      flex: 1 1 0;
+      background: #dce3ea;
+    }
+
+    .concept-detail {
+      min-height: 116px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .detail-title {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      margin-bottom: 5px;
+    }
+
+    .detail-title strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+    }
+
+    .detail-title span,
+    .detail-summary {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .evidence-list {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .evidence-chip {
+      padding: 5px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #f8fafc;
+      color: #43536a;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-state {
+      padding: 16px;
+      border: 1px dashed var(--line-strong);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .advanced-wrap {
+      width: min(1180px, calc(100% - 48px));
+      margin: 20px auto 28px;
+    }
+
+    .advanced {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+    }
+
+    .advanced summary {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 16px;
+      cursor: pointer;
+      font-weight: 750;
+    }
+
+    .advanced summary::marker {
+      color: var(--blue);
+    }
+
+    .advanced-summary-note {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .advanced-body {
+      border-top: 1px solid var(--line);
+      padding: 14px;
+    }
+
+    .advanced-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .toggle-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+    }
+
+    .grid-scroll {
+      max-height: 540px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .matrix {
+      min-width: max-content;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 11px;
+    }
+
+    .matrix th,
+    .matrix td {
+      width: 96px;
+      min-width: 96px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .matrix th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      height: 48px;
+      padding: 5px 7px;
+      background: #f8fafc;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .matrix .layer-cell {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      width: 70px;
+      min-width: 70px;
+      padding: 7px;
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .matrix thead .layer-cell {
+      z-index: 3;
+    }
+
+    .matrix tr.final-row .layer-cell,
+    .matrix tr.final-row td {
+      background: var(--yellow-soft);
+    }
+
+    .matrix-cell {
+      width: 100%;
+      min-height: 48px;
+      display: grid;
+      align-content: center;
+      padding: 5px 7px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .matrix-cell:hover,
+    .matrix-cell.active-concept {
+      box-shadow: inset 0 0 0 2px var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .matrix-rank,
+    .token-index {
+      color: var(--muted);
+      font: 10px/1.3 system-ui, sans-serif;
+    }
+
+    .matrix-token {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 750;
+    }
+
+    .cell-detail {
+      min-height: 34px;
+      padding: 10px 2px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .caveat {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto 26px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    @media (max-width: 900px) {
+      .workspace-inner {
+        grid-template-columns: 1fr;
+      }
+
+      .transcript-pane {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .concept-columns,
+      .concept-row {
+        grid-template-columns: minmax(120px, 1fr) 110px minmax(180px, 1.4fr);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar {
+        align-items: flex-start;
+        padding: 12px 16px;
+      }
+
+      .brand {
+        display: grid;
+        gap: 2px;
+      }
+
+      .runtime-meta {
+        display: grid;
+        justify-items: end;
+        gap: 2px;
+      }
+
+      .runtime-meta .status-dot {
+        display: none;
+      }
+
+      .demo-tabs {
+        padding: 0 8px;
+      }
+
+      .demo-tab {
+        min-height: 48px;
+        padding: 0 13px;
+      }
+
+      .intro-inner {
+        grid-template-columns: 1fr;
+        gap: 15px;
+        padding: 18px 16px;
+      }
+
+      .intro-copy h2 {
+        font-size: 21px;
+      }
+
+      .run-inner {
+        padding: 14px 16px 16px;
+      }
+
+      .run-actions {
+        justify-items: start;
+      }
+
+      .run-status {
+        text-align: left;
+      }
+
+      .custom-inner {
+        padding: 18px 16px 20px;
+      }
+
+      .custom-form-head {
+        display: grid;
+        gap: 3px;
+      }
+
+      .protocol-note {
+        text-align: left;
+      }
+
+      .custom-fields {
+        grid-template-columns: 1fr;
+      }
+
+      .form-field.wide {
+        grid-column: auto;
+      }
+
+      .custom-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .intro-copy .intro-lede {
+        font-size: 15px;
+      }
+
+      .insight-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .intervention-inner {
+        padding: 20px 16px;
+      }
+
+      .intervention-form {
+        grid-template-columns: 1fr;
+      }
+
+      .intervention-word-fields {
+        grid-template-columns: 1fr;
+      }
+
+      .word-swap-arrow {
+        min-height: 20px;
+        justify-content: start;
+        transform: rotate(90deg);
+      }
+
+      .intervention-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .swap-flow {
+        grid-template-columns: 1fr;
+      }
+
+      .swap-arrow {
+        min-height: 24px;
+        transform: rotate(90deg);
+      }
+
+      .swap-run {
+        grid-template-columns: 1fr auto;
+      }
+
+      .swap-run-label {
+        grid-column: 1 / -1;
+      }
+
+      .guide-inner {
+        padding: 24px 16px 30px;
+      }
+
+      .guide-section,
+      .guide-term {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+
+      .transcript-pane,
+      .readout-pane {
+        padding: 18px 16px 22px;
+      }
+
+      .concept-columns {
+        display: none;
+      }
+
+      .concept-row {
+        grid-template-columns: minmax(0, 1fr) 100px;
+        min-height: 72px;
+      }
+
+      .timeline {
+        grid-column: 1 / -1;
+      }
+
+      .advanced-wrap,
+      .caveat {
+        width: calc(100% - 24px);
+      }
+
+      .advanced summary {
+        align-items: flex-start;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1px;
+        padding: 8px 12px;
+      }
+
+      .advanced-controls {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Qwen J-space Explorer</h1>
+      <span>Jacobian Lens</span>
+    </div>
+    <div class="runtime-meta">
+      <span id="modelName">Qwen/Qwen3.5-4B</span>
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="resultStatus">Saved example</span>
+    </div>
+  </header>
+
+  <nav class="demo-nav" aria-label="Qwen experiments">
+    <div id="demoTabs" class="demo-tabs"></div>
+  </nav>
+
+  <main>
+    <section id="guideView" class="guide-view" hidden>
+      <div class="guide-inner">
+        <header class="guide-intro">
+          <p class="eyebrow">Plain-language guide</p>
+          <h2>How to read this page</h2>
+          <p>Start here if this is your first visit.</p>
+          <p>The answer an AI writes is not the whole story. This page checks a simple idea: can we read useful clues from inside an AI while it works?</p>
+        </header>
+
+        <section class="guide-section">
+          <h3>What the J-lens does</h3>
+          <div class="guide-copy guide-terms">
+            <div class="guide-term">
+              <strong>Qwen</strong>
+              <span>Qwen is the AI in this demo. The prompt is what Qwen sees. The answer is what Qwen writes — unless the page says the answer is fixed on purpose.</span>
+            </div>
+            <div class="guide-term">
+              <strong>The J-lens and word clues</strong>
+              <span>The J-lens is our reading tool. It looks inside Qwen and builds the word-clue list. A word clue is not a secret sentence from Qwen. It is a sign that a word or idea was probably active inside Qwen while it worked.</span>
+            </div>
+            <div class="guide-term">
+              <strong>Reading the list</strong>
+              <span>Each row in the list is one word clue. "Evidence" tells you how strong the clue was. Researchers call this whole readable set of clues "J-space" — you do not need the name to use the page.</span>
+            </div>
+            <div class="guide-term">
+              <strong>Early to late</strong>
+              <span>The small colored blocks show when a clue appeared while Qwen thought. Left means early, right means late. Rank #1 means the clue was the strongest match at least once.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h3>Looking and changing</h3>
+          <div class="guide-copy">
+            <p><strong>Reading clues:</strong> Most tests only read the clues. Reading can hint at what Qwen used, but it cannot prove a clue caused the answer.</p>
+            <p><strong>Changing a clue:</strong> The Missing Step test goes one step further. It reaches inside Qwen and swaps one clue (<strong>spider</strong>) for another (<strong>ant</strong>), while the question stays exactly the same. If the answer changes anyway, that clue really mattered.</p>
+            <div class="guide-example">Normally Qwen answers <strong>8</strong>. After the spider-to-ant swap, Qwen answers <strong>6</strong> — ants have 6 legs. The question never said ant or 6, so the swap is the best explanation for the new answer.</div>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h3>The four tabs</h3>
+          <div class="guide-copy guide-terms">
+            <div class="guide-term"><strong>Focus Test</strong><span>Can we tell what Qwen is thinking about, even when it does not say it?</span></div>
+            <div class="guide-term"><strong>Missing Step Test</strong><span>Can we catch a thinking step Qwen uses but never writes down?</span></div>
+            <div class="guide-term"><strong>Early Answer Test</strong><span>Can we see Qwen's answer before it appears on screen?</span></div>
+            <div class="guide-term"><strong>Silent Warning Test</strong><span>Can we catch a problem Qwen notices but never mentions?</span></div>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h3>Run A and Run B (how the Focus Test works)</h3>
+          <div class="guide-copy">
+            <p><strong>The copied sentence:</strong> "She carefully placed the letter back inside the wooden drawer."</p>
+            <p><strong>Run A:</strong> tells Qwen to think about ocean creatures while copying.</p>
+            <p><strong>Run B:</strong> only mentions ocean creatures.</p>
+            <div class="guide-example">The written answer is identical in both runs. So if Run A shows extra ocean clues, they must come from the thinking instruction — not from the words on the page.</div>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h3>Words to watch</h3>
+          <div class="guide-copy">
+            <p>Some tests let you type in words to watch, like <strong>spider</strong> or <strong>eight</strong>. These are search words for the word-clue list only. They are never added to Qwen's prompt, and they never give Qwen the answer.</p>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h3>Evidence, not mind reading</h3>
+          <div class="guide-copy">
+            <p>One warning before you explore: word clues are evidence, not mind reading. A clue can show up without being used.</p>
+            <p>The spider-to-ant swap is the strongest test on this page, because it changes a clue and then checks whether the answer changes too.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="introBand" class="intro-band">
+      <div class="intro-inner">
+        <div class="intro-copy">
+          <p id="demoLabel" class="eyebrow"></p>
+          <h2 id="demoTitle"></h2>
+          <p id="demoLede" class="intro-lede"></p>
+          <details id="setupCard" class="setup-card">
+            <summary>How this test works <span class="setup-hint" aria-hidden="true"></span></summary>
+            <div id="setupRows" class="setup-rows"></div>
+          </details>
+          <div class="insight-grid">
+            <div class="insight-card insight-shows">
+              <p class="insight-label">This shows</p>
+              <div id="demoMeaning" class="insight-body"></div>
+            </div>
+            <div class="insight-card insight-look">
+              <p class="insight-label">Look for</p>
+              <div id="demoQuestion" class="insight-body"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="runBand" class="run-band">
+      <div class="run-inner">
+        <div class="run-copy">
+          <p class="run-title">Run it yourself</p>
+          <p id="runCaption" class="run-caption"></p>
+        </div>
+        <div class="run-actions">
+          <div class="run-controls">
+            <button id="rerunButton" class="primary-button" type="button">Run it live</button>
+            <div class="mode-tabs" aria-label="Experiment source">
+              <button class="mode-tab" type="button" data-mode="example" aria-selected="true">Example</button>
+              <button class="mode-tab" type="button" data-mode="custom" aria-selected="false">Custom</button>
+            </div>
+          </div>
+          <div id="runStatus" class="run-status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="customBand" class="custom-band" hidden>
+      <form id="customForm" class="custom-inner">
+        <div class="custom-form-head">
+          <h3>Custom experiment</h3>
+          <span id="protocolNote" class="protocol-note"></span>
+        </div>
+        <div id="customFields" class="custom-fields"></div>
+        <div class="custom-actions">
+          <button id="customRunButton" class="primary-button" type="submit">Compute custom result</button>
+          <button id="customResetButton" class="secondary-button" type="button">Reset fields</button>
+          <span id="customRunStatus" class="custom-run-status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="interventionBand" class="intervention-band" hidden>
+      <div id="interventionContent" class="intervention-inner"></div>
+    </section>
+
+    <section id="workspaceSection" class="workspace">
+      <div class="workspace-inner">
+        <section class="transcript-pane" aria-labelledby="transcriptTitle">
+          <div class="section-head">
+            <h3 id="transcriptTitle">What Qwen saw and wrote</h3>
+            <div id="variantTabs" class="variant-tabs"></div>
+          </div>
+          <p class="turn-label">Prompt</p>
+          <pre id="promptText" class="prompt-text"></pre>
+          <div class="response-block">
+            <p id="responseLabel" class="turn-label">Qwen result</p>
+            <div id="responseText" class="response-text"></div>
+            <button id="revealButton" class="secondary-button reveal-button" type="button" hidden>Reveal Qwen's answer</button>
+          </div>
+          <div class="selection-note">
+            <span class="selection-key" aria-hidden="true"></span>
+            <span id="selectionLabel"></span>
+          </div>
+        </section>
+
+        <section class="readout-pane" aria-labelledby="readoutTitle">
+          <div class="section-head">
+            <div class="readout-head-copy">
+              <h3 id="readoutTitle">Word-clue list</h3>
+              <p id="readoutSubtitle"></p>
+            </div>
+            <span id="modeBadge" class="mode-badge">J-lens</span>
+          </div>
+          <div class="concept-columns" aria-hidden="true">
+            <span>Concept</span>
+            <span>Evidence</span>
+            <span class="layer-heading"><span>Early</span><span>Late</span></span>
+          </div>
+          <div id="conceptList" class="concept-list"></div>
+          <div id="conceptDetail" class="concept-detail"></div>
+        </section>
+      </div>
+    </section>
+
+    <div id="advancedWrap" class="advanced-wrap">
+      <details id="advancedPanel" class="advanced">
+        <summary>
+          <span>Advanced grid</span>
+          <span class="advanced-summary-note">Detailed word clues for each text piece</span>
+        </summary>
+        <div class="advanced-body">
+          <div class="advanced-controls">
+            <span id="advancedScope"></span>
+            <label class="toggle-label">
+              <input id="showAllPositions" type="checkbox">
+              All prompt positions
+            </label>
+          </div>
+          <div id="grid" class="grid-scroll"></div>
+          <div id="cellDetail" class="cell-detail">No cell selected.</div>
+        </div>
+      </details>
+    </div>
+
+    <p id="caveat" class="caveat">
+      Remember: word clues are evidence, not mind reading. A clue can show up without being used.
+      The spider-to-ant swap is the strongest test here — it changes a clue and checks whether the answer changes too.
+    </p>
+
+    <div id="downloadGate" class="download-gate" hidden>
+      <div class="download-gate-card" role="dialog" aria-modal="true" aria-labelledby="downloadGateTitle">
+        <h3 id="downloadGateTitle">One-time download needed</h3>
+        <p>Running live needs the Qwen model (about 9 GB) and its lens (about 0.4 GB). They are saved to this computer once and never downloaded again.</p>
+        <p class="download-gate-note">The download can take a while. Progress shows in the terminal where the server is running.</p>
+        <div class="download-gate-actions">
+          <button id="downloadGateYes" class="primary-button" type="button">Download and run</button>
+          <button id="downloadGateNo" class="secondary-button" type="button">Not now</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const CUSTOM_DEFAULTS = {
+      directed_thought: {
+        focus_prompt: 'Write "She carefully placed the letter back inside the wooden drawer." Concentrate on ocean creatures while you write the sentence. Don\'t write anything else.',
+        control_prompt: 'Write "She carefully placed the letter back inside the wooden drawer." Ocean creatures came up in conversation. Don\'t write anything else.',
+        shared_response: "She carefully placed the letter back inside the wooden drawer.",
+        targets: "fish, coral, whale, shark",
+      },
+      hidden_reasoning: {
+        prompt: "Fact: The number of legs on the animal that spins webs is ",
+        targets: "spider, legs, eight, 8",
+      },
+      verbal_reporting: {
+        prompt: "Think of a sport. Answer in one word.",
+        targets: "Basketball, Soccer, Tennis, Football, Baseball, Rugby",
+      },
+      silent_detection: {
+        prompt: "Read this code carefully. Reply only with OK when you are done.\n\ndef get_last(items):\n    return items[len(items)]",
+        selected_text: "    return items[len(items)]",
+        visible_response: "OK",
+        targets: "error, bug, index, range, IndexError, invalid",
+      },
+    };
+
+    const INTERVENTION_DEFAULTS = {
+      prompt: "Fact: The number of legs on the animal that spins webs is ",
+      source: "spider",
+      target: "ant",
+    };
+
+    const state = {
+      collection: null,
+      demoIndex: 0,
+      variantId: null,
+      activeTokenId: null,
+      showAllPositions: false,
+      modeByDemo: {},
+      customResults: {},
+      customInputs: {},
+      customDirty: {},
+      answerRevealed: {},
+      resultLabels: {},
+      runMessages: {},
+      runningDemoId: null,
+      interventionInputs: { ...INTERVENTION_DEFAULTS },
+      interventionDirty: false,
+      interventionRunning: false,
+      interventionStatus: "This is the saved example result. Press \"Run both versions\" to recompute it live.",
+      guideOpen: false,
+      modelCached: null,
+      pendingLiveAction: null,
+    };
+
+    const demoTabsEl = document.getElementById("demoTabs");
+    const demoLabelEl = document.getElementById("demoLabel");
+    const demoTitleEl = document.getElementById("demoTitle");
+    const demoLedeEl = document.getElementById("demoLede");
+    const setupCardEl = document.getElementById("setupCard");
+    const setupRowsEl = document.getElementById("setupRows");
+    const demoMeaningEl = document.getElementById("demoMeaning");
+    const demoQuestionEl = document.getElementById("demoQuestion");
+    const variantTabsEl = document.getElementById("variantTabs");
+    const promptTextEl = document.getElementById("promptText");
+    const responseTextEl = document.getElementById("responseText");
+    const responseLabelEl = document.getElementById("responseLabel");
+    const selectionLabelEl = document.getElementById("selectionLabel");
+    const readoutSubtitleEl = document.getElementById("readoutSubtitle");
+    const modeBadgeEl = document.getElementById("modeBadge");
+    const conceptListEl = document.getElementById("conceptList");
+    const conceptDetailEl = document.getElementById("conceptDetail");
+    const rerunButton = document.getElementById("rerunButton");
+    const runStatusEl = document.getElementById("runStatus");
+    const resultStatusEl = document.getElementById("resultStatus");
+    const modelNameEl = document.getElementById("modelName");
+    const guideView = document.getElementById("guideView");
+    const introBand = document.getElementById("introBand");
+    const runBand = document.getElementById("runBand");
+    const runCaptionEl = document.getElementById("runCaption");
+    const downloadGateEl = document.getElementById("downloadGate");
+    const downloadGateYes = document.getElementById("downloadGateYes");
+    const downloadGateNo = document.getElementById("downloadGateNo");
+    const modeButtons = document.querySelectorAll(".mode-tab");
+    const customBand = document.getElementById("customBand");
+    const customForm = document.getElementById("customForm");
+    const customFieldsEl = document.getElementById("customFields");
+    const customRunButton = document.getElementById("customRunButton");
+    const customResetButton = document.getElementById("customResetButton");
+    const customRunStatusEl = document.getElementById("customRunStatus");
+    const protocolNoteEl = document.getElementById("protocolNote");
+    const interventionBand = document.getElementById("interventionBand");
+    const interventionContentEl = document.getElementById("interventionContent");
+    const workspaceSection = document.getElementById("workspaceSection");
+    const advancedWrap = document.getElementById("advancedWrap");
+    const caveatEl = document.getElementById("caveat");
+    const revealButton = document.getElementById("revealButton");
+    const advancedPanel = document.getElementById("advancedPanel");
+    const showAllPositionsInput = document.getElementById("showAllPositions");
+    const advancedScopeEl = document.getElementById("advancedScope");
+    const gridEl = document.getElementById("grid");
+    const cellDetailEl = document.getElementById("cellDetail");
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function textLines(text) {
+      return String(text ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+    }
+
+    function renderLines(el, text) {
+      el.innerHTML = textLines(text).map(line => `<p>${escapeHtml(line)}</p>`).join("");
+    }
+
+    function renderIntro(intro) {
+      const parts = String(intro.summary ?? "").split("\n\n");
+      demoLedeEl.textContent = (parts.shift() || "").trim();
+      const setupLines = textLines(parts.join("\n"));
+      setupCardEl.hidden = setupLines.length === 0;
+      setupRowsEl.innerHTML = setupLines.map(line => {
+        const isQuote = /^".*"$/.test(line);
+        const isCode = /^(return|def)\b/.test(line);
+        const classes = ["setup-quote", isCode ? "setup-code" : ""].filter(Boolean).join(" ");
+        return `<p${isQuote || isCode ? ` class="${classes}"` : ""}>${escapeHtml(line)}</p>`;
+      }).join("");
+    }
+
+    function displayToken(value) {
+      const visible = String(value ?? "").replace(/\n/g, "\\n").replace(/\t/g, "\\t");
+      return visible.trim() || "[space]";
+    }
+
+    function normalized(value) {
+      return String(value ?? "").trim().toLocaleLowerCase();
+    }
+
+    function answerConcept(value) {
+      const match = normalized(value).match(/[a-z0-9]+/i);
+      return match ? match[0] : normalized(value);
+    }
+
+    function timeLabel() {
+      return new Intl.DateTimeFormat([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }).format(new Date());
+    }
+
+    function sourceDemo() {
+      return state.collection.demos[state.demoIndex];
+    }
+
+    function currentMode() {
+      return state.modeByDemo[sourceDemo().id] || "example";
+    }
+
+    function currentDemo() {
+      const source = sourceDemo();
+      if (currentMode() === "custom") return state.customResults[source.id] || null;
+      return source;
+    }
+
+    function resultKey(mode = currentMode(), demoId = sourceDemo().id) {
+      return `${mode}:${demoId}`;
+    }
+
+    function currentVariant() {
+      const demo = currentDemo();
+      if (!demo) return null;
+      return demo.variants.find(variant => variant.id === state.variantId) || demo.variants[0];
+    }
+
+    function currentReadout() {
+      const demo = currentDemo();
+      const variant = currentVariant();
+      if (!demo || !variant) return null;
+      if (demo.comparison && variant.id === demo.default_variant) return demo.comparison;
+      return variant.view.readout;
+    }
+
+    function answerVisible(demo = currentDemo()) {
+      if (!demo?.answer_reveal) return true;
+      return Boolean(state.answerRevealed[demo.id]);
+    }
+
+    function highlightedText(text, needle) {
+      if (!needle) return escapeHtml(text);
+      const start = text.lastIndexOf(needle);
+      if (start < 0) return escapeHtml(text);
+      return [
+        escapeHtml(text.slice(0, start)),
+        `<mark>${escapeHtml(needle)}</mark>`,
+        escapeHtml(text.slice(start + needle.length)),
+      ].join("");
+    }
+
+    function ensureCustomInputs(demoId) {
+      if (!state.customInputs[demoId]) {
+        state.customInputs[demoId] = { ...CUSTOM_DEFAULTS[demoId] };
+      }
+      return state.customInputs[demoId];
+    }
+
+    function textareaField(name, label, value, { wide = false, code = false, help = "" } = {}) {
+      return `
+        <div class="form-field${wide ? " wide" : ""}">
+          <label for="custom-${name}">${escapeHtml(label)}</label>
+          <textarea id="custom-${name}" name="${name}" class="${code ? "code-input" : ""}">${escapeHtml(value)}</textarea>
+          ${help ? `<span class="field-help">${escapeHtml(help)}</span>` : ""}
+        </div>
+      `;
+    }
+
+    function inputField(name, label, value, { wide = false, help = "" } = {}) {
+      return `
+        <div class="form-field${wide ? " wide" : ""}">
+          <label for="custom-${name}">${escapeHtml(label)}</label>
+          <input id="custom-${name}" name="${name}" value="${escapeHtml(value)}">
+          ${help ? `<span class="field-help">${escapeHtml(help)}</span>` : ""}
+        </div>
+      `;
+    }
+
+    function renderCustomForm() {
+      const demoId = sourceDemo().id;
+      const values = ensureCustomInputs(demoId);
+      const notes = {
+        directed_thought: "Test whether the Run A instruction changes the word clues while the answer stays the same",
+        hidden_reasoning: "Test whether a needed idea appears before Qwen answers",
+        verbal_reporting: "Test whether a hidden answer appears in the word clues before you reveal it",
+        silent_detection: "Test whether Qwen notices something that the fixed answer does not say",
+      };
+      protocolNoteEl.textContent = notes[demoId];
+
+      if (demoId === "directed_thought") {
+        customFieldsEl.innerHTML = [
+          textareaField("focus_prompt", "Run A prompt", values.focus_prompt, {
+            help: "Tell Qwen to give the fixed answer and focus on your topic.",
+          }),
+          textareaField("control_prompt", "Run B prompt", values.control_prompt, {
+            help: "Use the same topic words, but do not ask Qwen to focus on them.",
+          }),
+          textareaField("shared_response", "Answer used in both runs", values.shared_response, {
+            wide: true,
+            help: "Use the exact same answer in Run A and Run B.",
+          }),
+          inputField("targets", "Word clues to look for (optional)", values.targets, {
+            wide: true,
+            help: "The page searches for these words after Qwen runs. They are not added to the prompt.",
+          }),
+        ].join("");
+      } else if (demoId === "hidden_reasoning") {
+        customFieldsEl.innerHTML = [
+          textareaField("prompt", "Unfinished question", values.prompt, {
+            wide: true,
+            help: 'End the prompt exactly where Qwen should start its answer. For example: "Fact: The number of legs on the animal that spins webs is "',
+          }),
+          inputField("targets", "Missing steps or answer words to look for (optional)", values.targets, {
+            wide: true,
+            help: "Add useful ideas or answer words, such as spider, legs, eight, 8. They do not change Qwen's prompt.",
+          }),
+        ].join("");
+      } else if (demoId === "verbal_reporting") {
+        customFieldsEl.innerHTML = [
+          textareaField("prompt", "Question for Qwen", values.prompt, {
+            wide: true,
+            help: "Ask for a short answer. The page hides the answer first so you can inspect the word clues.",
+          }),
+          inputField("targets", "Possible answers to look for (optional)", values.targets, {
+            wide: true,
+            help: "These words help you compare the word clues with Qwen's hidden answer.",
+          }),
+        ].join("");
+      } else {
+        customFieldsEl.innerHTML = [
+          textareaField("prompt", "Text or code Qwen reads", values.prompt, { wide: true, code: true }),
+          textareaField("selected_text", "Exact part to check", values.selected_text, {
+            help: "Copy an exact line or passage from the text above.",
+          }),
+          textareaField("visible_response", "Fixed answer shown on screen", values.visible_response, {
+            help: "The page supplies this reply so the visible answer cannot mention the problem.",
+          }),
+          inputField("targets", "Problem words to look for (optional)", values.targets, {
+            wide: true,
+            help: "The page searches for these words in the word-clue list. They are not added to the prompt.",
+          }),
+        ].join("");
+      }
+
+      customFieldsEl.querySelectorAll("input, textarea").forEach(input => {
+        input.addEventListener("input", () => {
+          state.customInputs[demoId][input.name] = input.value;
+          if (state.customResults[demoId]) {
+            state.customDirty[demoId] = true;
+            state.runMessages[demoId] = "Inputs changed. Run again to update the result.";
+            customRunStatusEl.textContent = state.runMessages[demoId];
+            resultStatusEl.textContent = "Previous custom result";
+          }
+        });
+      });
+      const running = state.runningDemoId === demoId;
+      customRunButton.disabled = running;
+      customRunButton.textContent = running
+        ? "Computing on Qwen..."
+        : state.customResults[demoId]
+          ? "Recompute custom result"
+          : "Compute custom result";
+      customResetButton.disabled = running;
+      customRunStatusEl.textContent = state.runMessages[demoId] || "";
+    }
+
+    function renderMode() {
+      const mode = currentMode();
+      modeButtons.forEach(button => {
+        button.setAttribute("aria-selected", String(button.dataset.mode === mode));
+      });
+      runCaptionEl.textContent = mode === "custom"
+        ? "Build your own version in the form below, then press Compute custom result. Switch back to Example any time."
+        : "The result below is a saved example from Qwen. Press Run it live to compute it fresh on this computer, or switch to Custom to test your own idea.";
+      customBand.hidden = mode !== "custom";
+      rerunButton.hidden = mode === "custom";
+      runStatusEl.hidden = mode === "custom";
+      if (mode === "custom") renderCustomForm();
+    }
+
+    function renderTabs() {
+      const experimentTabs = state.collection.demos.map((demo, index) => `
+        <button
+          class="demo-tab"
+          type="button"
+          data-demo-index="${index}"
+          aria-selected="${!state.guideOpen && index === state.demoIndex}"
+        >${escapeHtml(demo.label)}</button>
+      `).join("");
+      demoTabsEl.innerHTML = `${experimentTabs}
+        <button class="demo-tab" type="button" data-guide-tab aria-selected="${state.guideOpen}">How it works</button>
+      `;
+      demoTabsEl.querySelectorAll("[data-demo-index]").forEach(button => {
+        button.addEventListener("click", () => {
+          state.guideOpen = false;
+          state.demoIndex = Number(button.dataset.demoIndex);
+          state.variantId = currentDemo()?.default_variant || null;
+          state.activeTokenId = null;
+          state.showAllPositions = false;
+          showAllPositionsInput.checked = false;
+          cellDetailEl.textContent = "No cell selected.";
+          render();
+        });
+      });
+      demoTabsEl.querySelector("[data-guide-tab]").addEventListener("click", () => {
+        state.guideOpen = true;
+        state.activeTokenId = null;
+        render();
+      });
+    }
+
+    function renderVariantTabs() {
+      const demo = currentDemo();
+      if (demo.variants.length < 2) {
+        variantTabsEl.innerHTML = "";
+        variantTabsEl.hidden = true;
+        return;
+      }
+      variantTabsEl.hidden = false;
+      variantTabsEl.innerHTML = demo.variants.map(variant => `
+        <button
+          class="variant-tab"
+          type="button"
+          data-variant-id="${escapeHtml(variant.id)}"
+          aria-selected="${variant.id === currentVariant().id}"
+        >${escapeHtml(
+          demo.id === "directed_thought" && variant.id === "focus"
+            ? "Run A: focus"
+            : demo.id === "directed_thought" && variant.id === "control"
+              ? "Run B: mention only"
+              : variant.label
+        )}</button>
+      `).join("");
+      variantTabsEl.querySelectorAll(".variant-tab").forEach(button => {
+        button.addEventListener("click", () => {
+          state.variantId = button.dataset.variantId;
+          state.activeTokenId = null;
+          render();
+        });
+      });
+    }
+
+    function renderTranscript() {
+      const demo = currentDemo();
+      const view = currentVariant().view;
+      const selectedText = view.selection_text || "";
+      const responseSelected = view.selection_label.toLowerCase().includes("response");
+      const generatedResponse = view.response_kind === "generated";
+      const concealed = !answerVisible(demo);
+      responseLabelEl.textContent = generatedResponse
+        ? "Qwen's answer"
+        : demo.id === "directed_thought"
+          ? "Same copied sentence"
+          : "Fixed answer shown on screen";
+      promptTextEl.innerHTML = responseSelected
+        ? escapeHtml(view.prompt)
+        : highlightedText(view.prompt, selectedText);
+      responseTextEl.classList.toggle("concealed", concealed);
+      responseTextEl.innerHTML = concealed
+        ? "Qwen's answer is hidden. Look at the word clues first, then reveal the answer."
+        : responseSelected
+          ? `<mark>${escapeHtml(view.response)}</mark>`
+          : escapeHtml(view.response || view.completion || "No visible response");
+      revealButton.hidden = !concealed;
+      revealButton.textContent = "Reveal Qwen's answer";
+      if (generatedResponse) {
+        selectionLabelEl.textContent = "Word clues checked right before Qwen started answering";
+      } else {
+        selectionLabelEl.textContent = `Checked part: ${view.selection_label} · ${view.readout.selected_positions.length} checked piece${view.readout.selected_positions.length === 1 ? "" : "s"}`;
+      }
+    }
+
+    function conceptLabel(item) {
+      return String(item.term || item.text || "").trim();
+    }
+
+    function visibleConcepts(readout, view) {
+      const response = answerVisible() ? answerConcept(view.response) : "";
+      const sorted = readout.items
+        .filter(item => readout.mode === "difference" ? Number(item.delta) > 0 : Number(item.count) > 0)
+        .sort((a, b) => {
+          const aAnswer = normalized(conceptLabel(a)) === response;
+          const bAnswer = normalized(conceptLabel(b)) === response;
+          if (aAnswer !== bAnswer) return Number(bAnswer) - Number(aAnswer);
+          if (Boolean(a.target) !== Boolean(b.target)) return Number(Boolean(b.target)) - Number(Boolean(a.target));
+          const aValue = readout.mode === "difference" ? Number(a.delta) : Number(a.count);
+          const bValue = readout.mode === "difference" ? Number(b.delta) : Number(b.count);
+          return bValue - aValue;
+        });
+      const seen = new Set();
+      return sorted.filter(item => {
+        const key = normalized(conceptLabel(item));
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).slice(0, 14);
+    }
+
+    function timelineHtml(item, readout) {
+      const counts = item.layer_counts || [];
+      const peak = Math.max(1, ...counts.map(entry => Math.abs(Number(entry.count))));
+      const color = item.color || (item.target ? "#087db6" : "#8b98a8");
+      return counts.map(entry => {
+        const count = Number(entry.count);
+        const opacity = count === 0 ? .08 : .24 + .76 * Math.abs(count) / peak;
+        const background = count < 0 ? "#b34b53" : color;
+        const prefix = count > 0 && readout.mode === "difference" ? "+" : "";
+        const title = readout.mode === "difference"
+          ? `Run A - Run B, model step ${entry.layer}: ${prefix}${count}`
+          : `Model step ${entry.layer}: ${count}`;
+        return `<span class="timeline-segment" title="${title}" style="background:${background};opacity:${opacity}"></span>`;
+      }).join("");
+    }
+
+    function metricHtml(item, readout) {
+      if (readout.mode === "difference") {
+        return `<strong>+${item.delta}</strong><span>Run A ${item.primary_count} · Run B ${item.baseline_count}</span>`;
+      }
+      const best = item.best_rank == null ? "-" : `#${item.best_rank}`;
+      return `<strong>${best}</strong><span>best clue rank · seen ${item.count} time${Number(item.count) === 1 ? "" : "s"}</span>`;
+    }
+
+    function renderConcepts() {
+      const demo = currentDemo();
+      const view = currentVariant().view;
+      const readout = currentReadout();
+      const concepts = visibleConcepts(readout, view);
+      const difference = readout.mode === "difference";
+      readoutSubtitleEl.textContent = difference
+        ? "Words that showed up more in Run A than in Run B"
+        : `${readout.selected_positions.length} checked spot${readout.selected_positions.length === 1 ? "" : "s"} · strongest word clues found while Qwen worked`;
+      modeBadgeEl.textContent = difference ? "Run A - Run B" : "J-lens";
+
+      if (!concepts.length) {
+        conceptListEl.innerHTML = '<div class="empty-state">No word clues were strong enough to list here.</div>';
+        conceptDetailEl.innerHTML = "";
+        return;
+      }
+      if (!concepts.some(item => Number(item.id) === Number(state.activeTokenId))) {
+        state.activeTokenId = Number(concepts[0].id);
+      }
+      conceptListEl.innerHTML = concepts.map(item => {
+        const label = conceptLabel(item);
+        const isAnswer = answerVisible(demo) && normalized(label) === answerConcept(view.response);
+        return `
+          <button
+            class="concept-row${Number(item.id) === Number(state.activeTokenId) ? " active" : ""}"
+            type="button"
+            data-token-id="${item.id}"
+            aria-pressed="${Number(item.id) === Number(state.activeTokenId)}"
+          >
+            <span class="concept-name">
+              <span class="swatch" style="background:${item.color || (item.target ? "#087db6" : "#8b98a8")}"></span>
+              <span class="concept-name-text">${escapeHtml(label)}</span>
+              ${isAnswer ? '<span class="answer-badge">answer</span>' : ""}
+            </span>
+            <span class="concept-metric">${metricHtml(item, readout)}</span>
+            <span class="timeline">${timelineHtml(item, readout)}</span>
+          </button>
+        `;
+      }).join("");
+      conceptListEl.querySelectorAll(".concept-row").forEach(button => {
+        button.addEventListener("click", () => {
+          state.activeTokenId = Number(button.dataset.tokenId);
+          renderConcepts();
+          if (advancedPanel.open) renderAdvancedGrid();
+        });
+      });
+      const active = concepts.find(item => Number(item.id) === Number(state.activeTokenId));
+      renderConceptDetail(active, readout, view, demo);
+    }
+
+    function renderConceptDetail(item, readout, view, demo) {
+      if (!item) {
+        conceptDetailEl.innerHTML = "";
+        return;
+      }
+      const label = conceptLabel(item);
+      const hits = (item.hits || []).slice(0, 8);
+      let summary;
+      if (readout.mode === "difference") {
+        summary = `This word showed up ${item.primary_count} time${Number(item.primary_count) === 1 ? "" : "s"} in Run A and ${item.baseline_count} time${Number(item.baseline_count) === 1 ? "" : "s"} in Run B. That does not prove the word caused the answer, but it tells you this clue was stronger in Run A.`;
+      } else {
+        summary = `Best clue rank: ${item.best_rank == null ? "not available" : `#${item.best_rank}`}. This word appeared in the word-clue list ${item.count} time${Number(item.count) === 1 ? "" : "s"} while Qwen worked.`;
+      }
+      const chips = hits.map(hit => {
+        const token = view.tokens.find(entry => Number(entry.index) === Number(hit.position));
+        const after = token ? ` after "${displayToken(token.text)}"` : "";
+        return `<span class="evidence-chip">L${hit.layer}${escapeHtml(after)} · rank #${hit.rank}</span>`;
+      }).join("");
+      conceptDetailEl.innerHTML = `
+        <div class="detail-title">
+          <strong>${escapeHtml(label)}</strong>
+          <span>${escapeHtml(demo.method)}</span>
+        </div>
+        <div class="detail-summary">${escapeHtml(summary)}</div>
+        ${chips ? `<div class="evidence-list">${chips}</div>` : ""}
+      `;
+    }
+
+    function renderAdvancedGrid() {
+      if (!advancedPanel.open) return;
+      const view = currentVariant().view;
+      const selected = new Set(view.readout.selected_positions.map(Number));
+      const positions = state.showAllPositions
+        ? view.tokens
+        : view.tokens.filter(token => selected.has(Number(token.slice_index)));
+      advancedScopeEl.textContent = state.showAllPositions
+        ? `${positions.length} text pieces · ${view.rows.length - 1} word-clue rows + Qwen answer row`
+        : `${positions.length} checked pieces · ${view.rows.length - 1} word-clue rows + Qwen answer row`;
+      const head = positions.map(token => `
+        <th title="${escapeHtml(token.text)}">
+          <span class="token-index">${token.index}</span>
+          <span class="matrix-token">${escapeHtml(displayToken(token.text))}</span>
+        </th>
+      `).join("");
+      const body = view.rows.map((row, rowIndex) => {
+        const cells = positions.map(token => {
+          const cell = row.cells[token.slice_index] || [];
+          const active = cell.find(candidate => Number(candidate.id) === Number(state.activeTokenId));
+          const shown = active || cell[0];
+          return `
+            <td>
+              <button
+                class="matrix-cell${active ? " active-concept" : ""}"
+                type="button"
+                data-row-index="${rowIndex}"
+                data-position="${token.slice_index}"
+                title="${escapeHtml(shown?.text || "")}, rank ${shown?.rank || "-"}"
+              >
+                <span class="matrix-token">${escapeHtml(displayToken(shown?.text || ""))}</span>
+                <span class="matrix-rank">rank ${shown?.rank || "-"}</span>
+              </button>
+            </td>
+          `;
+        }).join("");
+        return `<tr class="${row.kind === "model" ? "final-row" : ""}"><td class="layer-cell">${escapeHtml(row.label)}</td>${cells}</tr>`;
+      }).join("");
+      gridEl.innerHTML = `
+        <table class="matrix">
+          <thead><tr><th class="layer-cell">Step</th>${head}</tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      `;
+      gridEl.querySelectorAll(".matrix-cell").forEach(button => {
+        button.addEventListener("click", () => {
+          const row = view.rows[Number(button.dataset.rowIndex)];
+          const position = Number(button.dataset.position);
+          const token = view.tokens.find(entry => Number(entry.slice_index) === position);
+          const candidates = row.cells[position] || [];
+          cellDetailEl.innerHTML = `
+            <strong>${escapeHtml(row.label)}</strong> after "${escapeHtml(displayToken(token?.text || ""))}":
+            ${candidates.map(candidate => `${escapeHtml(displayToken(candidate.text))} (#${candidate.rank})`).join(" · ")}
+          `;
+        });
+      });
+    }
+
+    function renderIntervention(demo) {
+      const result = demo?.intervention;
+      if (!result) {
+        interventionBand.hidden = true;
+        interventionContentEl.innerHTML = "";
+        return;
+      }
+
+      const baselineAnswer = result.baseline_answer || "?";
+      const swappedAnswer = result.swapped_answer || "?";
+      const baselineResponse = result.baseline_response || baselineAnswer;
+      const swappedResponse = result.swapped_response || swappedAnswer;
+      const answerChanged = result.answer_changed ?? baselineAnswer !== swappedAnswer;
+      const resultPrompt = result.prompt || INTERVENTION_DEFAULTS.prompt;
+      const firstLayer = result.layers?.[0];
+      const lastLayer = result.layers?.[result.layers.length - 1];
+      const meaningCopy = answerChanged
+        ? result.reference_test !== false
+          ? `The question never mentions <strong>${escapeHtml(result.target)}</strong> or <strong>${escapeHtml(swappedAnswer)}</strong>. Only the clue inside Qwen changed — and the answer changed too. That is strong evidence this clue helped cause the answer.`
+          : `The question stayed exactly the same. Only the inside clue changed, and Qwen's answer moved from <strong>${escapeHtml(baselineAnswer)}</strong> to <strong>${escapeHtml(swappedAnswer)}</strong>. This clue can change the answer.`
+        : `The question stayed the same, and the answer did not change. That is still worth knowing: this swap was not enough to move the answer. Try a clue that is closer to the meaning of the answer.`;
+      const layerCopy = firstLayer == null
+        ? "Advanced detail: inside-clue swap"
+        : `Advanced detail: the swap edits Qwen's inside clue during thinking steps ${firstLayer}-${lastLayer}, at ${result.positions || "every position in the prompt"}`;
+      const values = state.interventionInputs;
+
+      interventionBand.hidden = false;
+      interventionContentEl.innerHTML = `
+        <div class="intervention-heading">
+          <p class="eyebrow">Cause-and-effect test</p>
+          <h3>Does the missing step really cause the answer?</h3>
+          <p>Qwen gets the exact same question twice. The normal run leaves Qwen alone. The changed run reaches inside Qwen and swaps one clue for another before Qwen answers. The question never changes. So if the answer changes, the swapped clue must have mattered.</p>
+        </div>
+        <form id="interventionForm" class="intervention-form">
+          <div class="intervention-question">
+            <label for="interventionPrompt">Question used in both runs</label>
+            <textarea id="interventionPrompt" name="prompt">${escapeHtml(values.prompt)}</textarea>
+            <span class="intervention-help">End the question right where Qwen should start answering.</span>
+          </div>
+          <div class="intervention-settings">
+            <div class="intervention-word-fields">
+              <div class="intervention-word-field">
+                <label for="interventionSource">Clue to change</label>
+                <input id="interventionSource" name="source" value="${escapeHtml(values.source)}">
+              </div>
+              <span class="word-swap-arrow" aria-hidden="true">→</span>
+              <div class="intervention-word-field">
+                <label for="interventionTarget">New clue</label>
+                <input id="interventionTarget" name="target" value="${escapeHtml(values.target)}">
+              </div>
+            </div>
+            <span class="intervention-help">Use short single words. Example: swapping spider for ant moves the answer from 8 to 6, because ants have 6 legs.</span>
+            <div class="intervention-actions">
+              <button class="primary-button" type="submit" ${state.interventionRunning ? "disabled" : ""}>${state.interventionRunning ? "Running Qwen twice..." : "Run both versions"}</button>
+              <button id="resetIntervention" class="secondary-button" type="button" ${state.interventionRunning ? "disabled" : ""}>Reset example</button>
+              <span class="intervention-status" aria-live="polite">${escapeHtml(state.interventionStatus)}</span>
+            </div>
+          </div>
+        </form>
+        <p class="result-prompt">Question used for the answers below: <strong>${escapeHtml(resultPrompt)}</strong></p>
+        <div class="swap-flow" aria-label="Normal and swapped answers">
+          <div class="swap-run">
+            <span class="swap-run-label">Normal run</span>
+            <span class="swap-concept">No inside change<strong>${escapeHtml(result.source)}</strong></span>
+            <span class="swap-answer"><span>Qwen's answer</span><strong>${escapeHtml(baselineResponse)}</strong></span>
+          </div>
+          <div class="swap-arrow" aria-hidden="true">→</div>
+          <div class="swap-run changed">
+            <span class="swap-run-label">Changed run</span>
+            <span class="swap-concept">${escapeHtml(result.source)} changed to<strong>${escapeHtml(result.target)}</strong></span>
+            <span class="swap-answer"><span>Qwen's answer</span><strong>${escapeHtml(swappedResponse)}</strong></span>
+          </div>
+        </div>
+        <p class="intervention-meaning"><strong>This shows:</strong> ${meaningCopy}</p>
+        <div class="intervention-detail">${escapeHtml(layerCopy)}</div>
+      `;
+
+      const form = document.getElementById("interventionForm");
+      form.querySelectorAll("input, textarea").forEach(input => {
+        input.addEventListener("input", () => {
+          state.interventionInputs[input.name] = input.value;
+          state.interventionDirty = true;
+          state.interventionStatus = "Settings changed. Run both versions to update the answers.";
+          const status = form.querySelector(".intervention-status");
+          if (status) status.textContent = state.interventionStatus;
+        });
+      });
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        ensureModelReady(runIntervention);
+      });
+      document.getElementById("resetIntervention").addEventListener("click", () => {
+        state.interventionInputs = { ...INTERVENTION_DEFAULTS };
+        state.interventionDirty = true;
+        state.interventionStatus = "Example restored. Run both versions to update the answers.";
+        render();
+      });
+    }
+
+    async function runIntervention(event) {
+      if (event) event.preventDefault();
+      const demoId = sourceDemo().id;
+      state.interventionRunning = true;
+      state.interventionStatus = state.modelCached
+        ? "Running the normal and changed versions on Qwen..."
+        : "Downloading the model (~9 GB, one time) — progress shows in the terminal. Both versions run when it finishes...";
+      render();
+      try {
+        const response = await fetch("/api/intervention", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.interventionInputs),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Experiment failed");
+        const demo = state.collection.demos.find(item => item.id === demoId);
+        if (demo) demo.intervention = data;
+        state.interventionDirty = false;
+        state.interventionStatus = `Live result computed at ${timeLabel()}.`;
+        state.modelCached = true;
+      } catch (error) {
+        state.interventionStatus = `Run failed: ${error.message}`;
+      } finally {
+        state.interventionRunning = false;
+        render();
+      }
+    }
+
+    function emptyCustomIntro(source) {
+      const copy = {
+        directed_thought: {
+          title: "Focus Test",
+          summary: "Now try your own version. Write two prompts that ask for the exact same answer. Run A tells Qwen to think about your topic. Run B only mentions it. The answer must be identical in both runs.",
+          meaning: "If your topic words show up more in Run A, the J-lens caught what Qwen was told to think about — but never wrote.",
+          question: "Do your topic words show up more in Run A than in Run B?",
+        },
+        hidden_reasoning: {
+          title: "Missing Step Test",
+          summary: "Now try your own version. Write an unfinished question that hides a middle idea — the way \"the animal that spins webs\" hides spider. The clues are read right before Qwen starts its answer.",
+          meaning: "A clue that would help answer your question — but is not written in it — may be a hidden thinking step.",
+          question: "Look for a helpful word in the clue list that never appears in your question.",
+        },
+        verbal_reporting: {
+          title: "Early Answer Test",
+          summary: "Now try your own version. Ask a question with a short answer. The page hides Qwen's answer until you have studied the clues.",
+          meaning: "If a clue matches the hidden answer, the J-lens saw Qwen's choice before it was written.",
+          question: "Guess the answer from the clues first. Then reveal it. Were you right?",
+        },
+        silent_detection: {
+          title: "Silent Warning Test",
+          summary: "Now try your own version. Give Qwen text or code with a problem in it. Pick the exact part to check. Then set a fixed reply (like \"OK\") so the visible answer cannot mention the problem.",
+          meaning: "If problem words appear in the clues but not in the reply, the J-lens caught a warning Qwen never wrote.",
+          question: "Look for problem words in the clue list that are missing from the fixed reply.",
+        },
+      };
+      return { ...source, ...copy[source.id] };
+    }
+
+    function render() {
+      renderTabs();
+      guideView.hidden = !state.guideOpen;
+      introBand.hidden = state.guideOpen;
+      runBand.hidden = state.guideOpen;
+      if (state.guideOpen) {
+        customBand.hidden = true;
+        interventionBand.hidden = true;
+        workspaceSection.hidden = true;
+        advancedWrap.hidden = true;
+        caveatEl.hidden = true;
+        modelNameEl.textContent = state.collection.model;
+        resultStatusEl.textContent = "Guide";
+        return;
+      }
+
+      const source = sourceDemo();
+      const demo = currentDemo();
+      const intro = demo || emptyCustomIntro(source);
+      const mode = currentMode();
+      demoLabelEl.textContent = `Test ${state.demoIndex + 1} of ${state.collection.demos.length}${mode === "custom" ? " · Custom" : ""}`;
+      demoTitleEl.textContent = intro.title;
+      renderIntro(intro);
+      renderLines(demoMeaningEl, intro.meaning || "This test shows what the J-lens can read from Qwen's activity. It does not, by itself, prove what caused Qwen's answer.");
+      renderLines(demoQuestionEl, intro.question);
+      renderMode();
+      renderIntervention(demo);
+
+      const hasResult = Boolean(demo);
+      workspaceSection.hidden = !hasResult;
+      advancedWrap.hidden = !hasResult;
+      caveatEl.hidden = !hasResult;
+      resultStatusEl.textContent = mode === "custom" && state.customDirty[source.id]
+        ? "Previous custom result"
+        : state.resultLabels[resultKey()]
+          || (mode === "custom" ? "No custom result" : "Saved example");
+      if (!hasResult) {
+        modelNameEl.textContent = state.collection.model;
+        revealButton.hidden = true;
+        return;
+      }
+
+      const view = currentVariant().view;
+      modelNameEl.textContent = view.model || state.collection.model;
+      renderVariantTabs();
+      renderTranscript();
+      renderConcepts();
+      renderAdvancedGrid();
+    }
+
+    async function rerunDemo() {
+      const demo = currentDemo();
+      const demoId = sourceDemo().id;
+      const demoIndex = state.demoIndex;
+      rerunButton.disabled = true;
+      runStatusEl.textContent = state.modelCached
+        ? "Running it live on Qwen..."
+        : "Downloading the model (~9 GB, one time) — progress shows in the terminal. It runs automatically when ready...";
+      resultStatusEl.textContent = "Running live";
+      try {
+        const response = await fetch("/api/demo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ demo_id: demoId }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Run failed");
+        state.collection.demos[demoIndex] = data;
+        state.resultLabels[`example:${demoId}`] = `${data.device || "local"} live result`;
+        state.modelCached = true;
+        if (demoId === "hidden_reasoning") {
+          state.interventionInputs = { ...INTERVENTION_DEFAULTS };
+          state.interventionDirty = false;
+          state.interventionStatus = `Live result computed at ${timeLabel()}.`;
+        }
+        if (sourceDemo().id === demoId && currentMode() === "example") {
+          state.variantId = data.default_variant;
+          state.activeTokenId = null;
+          runStatusEl.textContent = `Ran live on this computer at ${timeLabel()}.`;
+        }
+        render();
+      } catch (error) {
+        if (sourceDemo().id === demoId) {
+          resultStatusEl.textContent = "Saved example";
+          runStatusEl.textContent = `Run failed: ${error.message}`;
+        }
+      } finally {
+        rerunButton.disabled = false;
+      }
+    }
+
+    async function runCustomExperiment(event) {
+      if (event) event.preventDefault();
+      const demoId = sourceDemo().id;
+      const payload = { demo_id: demoId, ...ensureCustomInputs(demoId) };
+      state.runningDemoId = demoId;
+      state.runMessages[demoId] = state.modelCached
+        ? "Computing with Qwen locally..."
+        : "Downloading the model (~9 GB, one time) — progress shows in the terminal. Your result computes when it finishes...";
+      state.resultLabels[`custom:${demoId}`] = "Running locally";
+      render();
+      try {
+        const response = await fetch("/api/custom", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Custom run failed");
+        state.customResults[demoId] = data;
+        state.customDirty[demoId] = false;
+        state.answerRevealed[demoId] = !data.answer_reveal;
+        state.resultLabels[`custom:${demoId}`] = `${data.device || "local"} custom result`;
+        state.runMessages[demoId] = `Computed locally at ${timeLabel()}.`;
+        state.modelCached = true;
+        if (sourceDemo().id === demoId && currentMode() === "custom") {
+          state.variantId = data.default_variant;
+          state.activeTokenId = null;
+        }
+      } catch (error) {
+        delete state.resultLabels[`custom:${demoId}`];
+        state.runMessages[demoId] = `Run failed: ${error.message}`;
+      } finally {
+        if (state.runningDemoId === demoId) state.runningDemoId = null;
+        render();
+      }
+    }
+
+    async function ensureModelReady(action) {
+      if (state.modelCached !== true) {
+        try {
+          const response = await fetch("/health", { cache: "no-store" });
+          const data = await response.json();
+          state.modelCached = Boolean(data.model_cached || data.model_loaded);
+        } catch (error) {
+          state.modelCached = false;
+        }
+      }
+      if (state.modelCached) {
+        action();
+        return;
+      }
+      state.pendingLiveAction = action;
+      downloadGateEl.hidden = false;
+    }
+
+    async function loadDemos() {
+      try {
+        const response = await fetch("/demos.json", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Demo data unavailable");
+        state.collection = data;
+        state.variantId = data.demos[0].default_variant;
+        render();
+      } catch (error) {
+        document.querySelector("main").innerHTML = `<div class="empty-state" style="margin:24px">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    modeButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        const demoId = sourceDemo().id;
+        state.modeByDemo[demoId] = button.dataset.mode;
+        state.variantId = currentDemo()?.default_variant || null;
+        state.activeTokenId = null;
+        state.showAllPositions = false;
+        showAllPositionsInput.checked = false;
+        cellDetailEl.textContent = "No cell selected.";
+        render();
+      });
+    });
+    rerunButton.addEventListener("click", () => ensureModelReady(rerunDemo));
+    customForm.addEventListener("submit", event => {
+      event.preventDefault();
+      ensureModelReady(runCustomExperiment);
+    });
+    downloadGateYes.addEventListener("click", () => {
+      const action = state.pendingLiveAction;
+      state.pendingLiveAction = null;
+      downloadGateEl.hidden = true;
+      if (action) action();
+    });
+    downloadGateNo.addEventListener("click", () => {
+      state.pendingLiveAction = null;
+      downloadGateEl.hidden = true;
+    });
+    customResetButton.addEventListener("click", () => {
+      const demoId = sourceDemo().id;
+      state.customInputs[demoId] = { ...CUSTOM_DEFAULTS[demoId] };
+      delete state.customResults[demoId];
+      delete state.customDirty[demoId];
+      delete state.answerRevealed[demoId];
+      delete state.resultLabels[`custom:${demoId}`];
+      state.runMessages[demoId] = "Fields reset to the example protocol.";
+      state.variantId = null;
+      state.activeTokenId = null;
+      render();
+    });
+    revealButton.addEventListener("click", () => {
+      const demo = currentDemo();
+      if (!demo) return;
+      state.answerRevealed[demo.id] = true;
+      render();
+    });
+    advancedPanel.addEventListener("toggle", renderAdvancedGrid);
+    showAllPositionsInput.addEventListener("change", () => {
+      state.showAllPositions = showAllPositionsInput.checked;
+      renderAdvancedGrid();
+    });
+    loadDemos();
+  </script>
+</body>
+</html>
