@@ -376,6 +376,10 @@
       background: rgba(31, 42, 58, .45);
     }
 
+    .download-gate[hidden] {
+      display: none;
+    }
+
     .download-gate-card {
       max-width: 460px;
       padding: 20px 22px;
@@ -2710,6 +2714,22 @@
       downloadGateEl.hidden = false;
     }
 
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const tab = Number.parseInt(params.get("tab") ?? "", 10);
+      if (Number.isInteger(tab) && tab >= 0 && tab < state.collection.demos.length) {
+        state.demoIndex = tab;
+        state.variantId = state.collection.demos[tab].default_variant;
+      }
+      if (params.get("guide") === "1") state.guideOpen = true;
+      if (params.get("setup") === "1") setupCardEl.open = true;
+      if (params.get("panel") === "1") {
+        setTimeout(() => {
+          if (!interventionBand.hidden) interventionBand.scrollIntoView();
+        }, 80);
+      }
+    }
+
     async function loadDemos() {
       try {
         const response = await fetch("/demos.json", { cache: "no-store" });
@@ -2717,6 +2737,7 @@
         if (!response.ok) throw new Error(data.error || "Demo data unavailable");
         state.collection = data;
         state.variantId = data.demos[0].default_variant;
+        applyUrlParams();
         render();
       } catch (error) {
         document.querySelector("main").innerHTML = `<div class="empty-state" style="margin:24px">${escapeHtml(error.message)}</div>`;

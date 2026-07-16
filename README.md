@@ -1,13 +1,28 @@
-# jlens — Jacobian lens
+# jlens — Jacobian lens for Mac
 
 > **Unofficial fork.** This is a derivative of
-> [anthropics/jacobian-lens](https://github.com/anthropics/jacobian-lens) that
-> adds a local interactive explorer for Apple-silicon Macs (MPS), plus a
+> [anthropics/jacobian-lens](https://github.com/anthropics/jacobian-lens),
+> Anthropic's reference implementation of the Jacobian lens. The upstream code
+> targets CUDA GPUs (its examples and walkthrough call `.cuda()`) and has no
+> Apple-silicon path — which is why this fork exists. It runs the lens on Mac
+> via PyTorch MPS (Metal) and adds a local interactive explorer plus a
 > coordinate-swap intervention module. See
 > [QWEN_VISUALIZER_README.md](QWEN_VISUALIZER_README.md) for the explorer.
 > Not affiliated with Anthropic.
 
 > **Reference implementation.** Not maintained and not accepting contributions.
+
+## The Mac explorer
+
+Four guided, plain-language experiments on `Qwen/Qwen3.5-4B`, running locally
+on Apple silicon. The page opens instantly on saved results; live runs ask
+before the one-time model download.
+
+![Focus Test — the word-clue list catches what Qwen was told to think about but never wrote](screenshots/focus-test.png)
+
+![Early Answer Test — the lens sees Qwen's answer in the clues before it is revealed](screenshots/early-answer-test.png)
+
+![Cause-and-effect test — swapping the spider clue inside Qwen for ant changes the answer from 8 to 6](screenshots/cause-and-effect-test.png)
 
 Companion code for [**Verbalizable Representations Form a Global Workspace in
 Language Models**](https://transformer-circuits.pub/2026/workspace/index.html).
