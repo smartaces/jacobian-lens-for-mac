@@ -416,6 +416,41 @@
       background: var(--green);
     }
 
+    .download-gate-offline {
+      color: #45556a;
+    }
+
+    .download-gate-offline code {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--code);
+      font-size: 12px;
+    }
+
+    .download-gate-progress {
+      margin-top: 12px;
+    }
+
+    .download-progress-track {
+      height: 10px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--wash);
+      overflow: hidden;
+    }
+
+    .download-progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 5px;
+      background: var(--green);
+      transition: width .6s ease;
+    }
+
+    .download-gate-progress p {
+      margin: 7px 0 0;
+    }
+
     .mode-tabs {
       display: inline-grid;
       grid-auto-flow: column;
@@ -1792,8 +1827,15 @@
     <div id="downloadGate" class="download-gate" hidden>
       <div class="download-gate-card" role="dialog" aria-modal="true" aria-labelledby="downloadGateTitle">
         <h3 id="downloadGateTitle">One-time download needed</h3>
-        <p>Running live needs the Qwen model (about 9 GB) and its lens (about 0.4 GB). They are saved to this computer once and never downloaded again.</p>
-        <p class="download-gate-note">The download can take a while. Progress shows in the terminal where the server is running.</p>
+        <div id="downloadGateBody">
+          <p>Running live needs the Qwen model (about 9.3 GB) and its lens (about 0.4 GB). They are saved to this computer once and never downloaded again.</p>
+          <p class="download-gate-note">The download can take a while. You can watch its progress right here.</p>
+        </div>
+        <p id="downloadGateOffline" class="download-gate-offline" hidden>This server was started with <code>--offline</code>, which blocks all downloads. Stop it (press Ctrl+C in its terminal), then start it again without the flag:<br><code>python qwen_visualizer_app.py</code></p>
+        <div id="downloadGateProgress" class="download-gate-progress" hidden>
+          <div class="download-progress-track"><div id="downloadGateBar" class="download-progress-bar"></div></div>
+          <p id="downloadGateProgressText" class="download-gate-note">Starting download...</p>
+        </div>
         <div class="download-gate-actions">
           <button id="downloadGateYes" class="primary-button" type="button">Download and run</button>
           <button id="downloadGateNo" class="secondary-button" type="button">Not now</button>
@@ -1852,6 +1894,7 @@
       interventionStatus: "This is the saved example result. Press \"Run both versions\" to recompute it live.",
       guideOpen: false,
       modelCached: null,
+      serverOffline: null,
       pendingLiveAction: null,
     };
 
@@ -1881,6 +1924,12 @@
     const runBand = document.getElementById("runBand");
     const runCaptionEl = document.getElementById("runCaption");
     const downloadGateEl = document.getElementById("downloadGate");
+    const downloadGateTitleEl = document.getElementById("downloadGateTitle");
+    const downloadGateBody = document.getElementById("downloadGateBody");
+    const downloadGateOffline = document.getElementById("downloadGateOffline");
+    const downloadGateProgress = document.getElementById("downloadGateProgress");
+    const downloadGateBar = document.getElementById("downloadGateBar");
+    const downloadGateProgressText = document.getElementById("downloadGateProgressText");
     const downloadGateYes = document.getElementById("downloadGateYes");
     const downloadGateNo = document.getElementById("downloadGateNo");
     const modeButtons = document.querySelectorAll(".mode-tab");
@@ -2702,6 +2751,7 @@
           const response = await fetch("/health", { cache: "no-store" });
           const data = await response.json();
           state.modelCached = Boolean(data.model_cached || data.model_loaded);
+          state.serverOffline = Boolean(data.offline);
         } catch (error) {
           state.modelCached = false;
         }
@@ -2711,7 +2761,60 @@
         return;
       }
       state.pendingLiveAction = action;
+      openDownloadGate();
+    }
+
+    let downloadPollTimer = null;
+
+    function gbLabel(bytes) {
+      return `${(Math.max(0, bytes) / 1e9).toFixed(1)} GB`;
+    }
+
+    function openDownloadGate() {
+      const offline = state.serverOffline === true;
+      downloadGateTitleEl.textContent = offline
+        ? "Downloads are switched off on this server"
+        : "One-time download needed";
+      downloadGateBody.hidden = offline;
+      downloadGateOffline.hidden = !offline;
+      downloadGateProgress.hidden = true;
+      downloadGateYes.hidden = offline;
+      downloadGateNo.textContent = offline ? "Close" : "Not now";
       downloadGateEl.hidden = false;
+    }
+
+    function closeDownloadGate() {
+      if (downloadPollTimer) {
+        clearInterval(downloadPollTimer);
+        downloadPollTimer = null;
+      }
+      downloadGateEl.hidden = true;
+      downloadGateProgress.hidden = true;
+      downloadGateYes.hidden = false;
+      downloadGateNo.textContent = "Not now";
+    }
+
+    function watchDownloadProgress() {
+      downloadPollTimer = setInterval(async () => {
+        try {
+          const response = await fetch("/health", { cache: "no-store" });
+          const data = await response.json();
+          if (data.model_cached || data.model_loaded) {
+            state.modelCached = true;
+            closeDownloadGate();
+            return;
+          }
+          const total = Number(data.download_total) || 0;
+          const done = Number(data.download_bytes) || 0;
+          if (total > 0) {
+            const percent = Math.min(99, Math.floor((done / total) * 100));
+            downloadGateBar.style.width = `${percent}%`;
+            downloadGateProgressText.textContent = `Downloading... ${gbLabel(done)} of ${gbLabel(total)} (${percent}%)`;
+          }
+        } catch (error) {
+          downloadGateProgressText.textContent = "Waiting for the server...";
+        }
+      }, 1500);
     }
 
     function applyUrlParams() {
@@ -2764,12 +2867,22 @@
     downloadGateYes.addEventListener("click", () => {
       const action = state.pendingLiveAction;
       state.pendingLiveAction = null;
-      downloadGateEl.hidden = true;
-      if (action) action();
+      if (!action) {
+        closeDownloadGate();
+        return;
+      }
+      downloadGateYes.hidden = true;
+      downloadGateBody.hidden = true;
+      downloadGateProgress.hidden = false;
+      downloadGateBar.style.width = "0%";
+      downloadGateProgressText.textContent = "Starting download...";
+      downloadGateNo.textContent = "Hide (keeps downloading)";
+      watchDownloadProgress();
+      Promise.resolve(action()).finally(closeDownloadGate);
     });
     downloadGateNo.addEventListener("click", () => {
       state.pendingLiveAction = null;
-      downloadGateEl.hidden = true;
+      closeDownloadGate();
     });
     customResetButton.addEventListener("click", () => {
       const demoId = sourceDemo().id;

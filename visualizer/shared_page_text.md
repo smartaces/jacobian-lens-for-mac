@@ -45,10 +45,24 @@ Running live needs the Qwen model (about 9 GB) and its lens (about 0.4 GB). They
 are saved to this computer once and never downloaded again.
 
 **Note line:**
-The download can take a while. Progress shows in the terminal where the server
-is running.
+The download can take a while. You can watch its progress right here.
 
 **Buttons:** Download and run · Not now
+
+**Progress mode** (after pressing Download and run): the dialog stays open and
+shows a live progress bar fed by `/health` (`download_bytes` /
+`download_total`): "Downloading... 3.2 GB of 9.7 GB (33%)". The secondary
+button becomes "Hide (keeps downloading)". The dialog closes itself when the
+download completes and the run continues automatically.
+
+**Offline-server mode**: if the server was started with `--offline` and the
+model is not cached, the dialog explains instead of failing:
+
+Title: Downloads are switched off on this server
+Body: This server was started with --offline, which blocks all downloads. Stop
+it (press Ctrl+C in its terminal), then start it again without the flag:
+python qwen_visualizer_app.py
+Button: Close
 
 **Status lines while downloading** (instead of the usual running text):
 - Example: Downloading the model (~9 GB, one time) — progress shows in the

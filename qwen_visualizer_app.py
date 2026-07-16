@@ -191,6 +191,33 @@ def clamp_int(value: Any, *, default: int, low: int, high: int) -> int:
     return max(low, min(high, parsed))
 
 
+# Exact size of everything a first live run downloads: every file in the model
+# mirror plus the lens file, summed from the Hugging Face API at pin time.
+EXPECTED_DOWNLOAD_BYTES = 9_749_240_885
+
+
+def repo_cache_dir(repo_id: str) -> Path:
+    from huggingface_hub import constants
+
+    return Path(constants.HF_HUB_CACHE) / ("models--" + repo_id.replace("/", "--"))
+
+
+def downloaded_bytes() -> int:
+    """Bytes of the model and lens already on disk, including partial files."""
+    total = 0
+    for repo_id in (MODEL_NAME, LENS_REPO):
+        blobs = repo_cache_dir(repo_id) / "blobs"
+        if not blobs.is_dir():
+            continue
+        for entry in blobs.iterdir():
+            try:
+                if entry.is_file():
+                    total += entry.stat().st_size
+            except OSError:
+                continue
+    return total
+
+
 def model_is_cached() -> bool:
     """True when every file needed for a live run is already in the local cache."""
     try:
@@ -1575,6 +1602,9 @@ class VisualizerHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "model_loaded": _runtime is not None,
                     "model_cached": _runtime is not None or model_is_cached(),
+                    "offline": self.offline,
+                    "download_bytes": downloaded_bytes(),
+                    "download_total": EXPECTED_DOWNLOAD_BYTES,
                 },
                 send_body=send_body,
             )
